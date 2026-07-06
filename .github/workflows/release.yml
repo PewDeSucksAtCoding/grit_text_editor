@@ -11,24 +11,48 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-
+    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Compile project
-        run: |
-          make
+      # Windows doesn't have GCC out of the box. This steps installs it cleanly:
+      - name: Set up GCC compiler (Windows only)
+        if: matrix.os == 'windows-latest'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc make
 
-      - name: Generate SHA-256 Hash
-        shell: bash
+      # Linux and Mac compile normally.
+      - name: Compile project (Linux / Mac)
+        if: matrix.os != 'windows-latest'
+        run: make
+
+      # Windows compiles inside the msys2 bash environment we just set up.
+      - name: Compile project (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: msys2 {0}
+        run: make
+
+      - name: Rename and Hash Assets (Linux / Mac)
+        if: matrix.os != 'windows-latest'
         run: |
-          shasum -a 256 grit* > hash.txt || sha256sum grit* > hash.txt
-          cat hash.txt
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then SUFFIX="ubuntu"; else SUFFIX="macos"; fi
+          mv grit grit_v1.0.0_$SUFFIX
+          shasum -a 256 grit_v1.0.0_$SUFFIX > hash_${SUFFIX}.txt
+
+      - name: Rename and Hash Assets (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: msys2 {0}
+        run: |
+          # Windows output could be grit or grit.exe depending on the compiler
+          mv grit* grit_v1.0.0_windows.exe
+          sha256sum grit_v1.0.0_windows.exe > hash_windows.txt
 
       - name: Upload Artifacts to Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            grit*
-            hash.txt
+            grit_v1.0.0_*
+            hash_*.txt
