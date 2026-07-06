@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c99 -Icore -IeditorTools -Ifile_IO -Ihandlers
+CFLAGS = -Wall -Wextra -std=gnu99 -Icore -IeditorTools -Ifile_IO -Ihandlers
 
 TARGET = grit
 
