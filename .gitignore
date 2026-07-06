@@ -1,0 +1,7 @@
+*.o
+**/ *.o
+
+.DS_Store
+Thumbs.db
+
+backup/
