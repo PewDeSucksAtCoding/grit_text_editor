@@ -1,0 +1,34 @@
+name: Build and Package Release
+
+on:
+  release:
+    types: [created]
+
+jobs:
+  build:
+    name: Build for ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Compile project
+        run: |
+          make
+
+      - name: Generate SHA-256 Hash
+        shell: bash
+        run: |
+          shasum -a 256 grit* > hash.txt || sha256sum grit* > hash.txt
+          cat hash.txt
+
+      - name: Upload Artifacts to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            grit*
+            hash.txt
